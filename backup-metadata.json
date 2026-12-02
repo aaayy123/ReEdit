@@ -1,21 +1,14 @@
 {
   "snapshotDate": "2026-12-02",
-  "scope": "documentation-and-version-metadata-only",
+  "scope": "version-metadata-license-and-recovery-notes-only",
   "platform": "Windows",
   "harnessVersion": "0.2.1-rc.2",
-  "desktopRuntimeVersion": "0.2.1-rc.2",
-  "cachedInstaller": {
-    "version": "0.2.1-rc.2",
-    "authenticodeAtReview": "Valid",
-    "included": false
-  },
   "plugin": {
     "name": "dsh-purge",
     "installManifestVersion": "1.1.90-beta.1",
     "lastAppliedRecordVersion": "1.1.93-beta.2",
-    "loadedVersionVerified": false,
-    "sourceCommitVerified": false,
-    "minimumNodeVersion": 18,
+    "loadedSessionVersionVerified": false,
+    "minimumNode": ">=18",
     "declaredNpmDependencies": [],
     "declaredNpmOptionalDependencies": []
   },
@@ -23,13 +16,19 @@
     "node": "24.21.0",
     "pnpm": "11.28.5"
   },
-  "masterComparison": {
-    "installedFiles": 104,
-    "byteIdentical": 80,
-    "lineEndingsOnly": 16,
-    "contentChanged": 7,
-    "installedOnly": 1,
-    "remoteOnly": 262
+  "tagComparison": {
+    "tag": "v1.1.90-beta.1",
+    "commit": "fb180cadd77f868719f9ccaa1e16a51e6fa54c97",
+    "manifestByteIdentical": true,
+    "counts": {
+      "LocalFiles": 104,
+      "TagFiles": 103,
+      "Exact": 86,
+      "LineEndingsOnly": 16,
+      "Different": 1,
+      "LocalOnly": 1,
+      "RemoteOnly": 0
+    }
   },
   "includesOriginalConfiguration": false,
   "includesExecutableOrSourceFiles": false
