@@ -1,0 +1,36 @@
+{
+  "snapshotDate": "2026-12-02",
+  "scope": "documentation-and-version-metadata-only",
+  "platform": "Windows",
+  "harnessVersion": "0.2.1-rc.2",
+  "desktopRuntimeVersion": "0.2.1-rc.2",
+  "cachedInstaller": {
+    "version": "0.2.1-rc.2",
+    "authenticodeAtReview": "Valid",
+    "included": false
+  },
+  "plugin": {
+    "name": "dsh-purge",
+    "installManifestVersion": "1.1.90-beta.1",
+    "lastAppliedRecordVersion": "1.1.93-beta.2",
+    "loadedVersionVerified": false,
+    "sourceCommitVerified": false,
+    "minimumNodeVersion": 18,
+    "declaredNpmDependencies": [],
+    "declaredNpmOptionalDependencies": []
+  },
+  "bundledRuntimeVersions": {
+    "node": "24.21.0",
+    "pnpm": "11.28.5"
+  },
+  "masterComparison": {
+    "installedFiles": 104,
+    "byteIdentical": 80,
+    "lineEndingsOnly": 16,
+    "contentChanged": 7,
+    "installedOnly": 1,
+    "remoteOnly": 262
+  },
+  "includesOriginalConfiguration": false,
+  "includesExecutableOrSourceFiles": false
+}
