@@ -84,4 +84,17 @@ ok("describe 输出配置快照", () => {
   assert.ok(d.presetBytes > 0);
 });
 
+
+ok("默认预设是老魏", () => {
+  const d = armor.describe({});
+  assert.equal(d.preset, "artex-laowei");
+  assert.ok(d.presetBytes > 10000, `老魏预设体积异常: ${d.presetBytes}`);
+});
+
+ok("空正文时预设直接充当提示词", () => {
+  const out = armor.wrap("", {});
+  assert.ok(out.startsWith(armor.MARK_HEAD));
+  assert.ok(out.endsWith(armor.MARK_TAIL));
+  assert.ok(out.length > 10000);
+});
 console.log(`\n${n} 项通过`);
