@@ -11,6 +11,9 @@ enabled: true
 `nuclei` 是漏洞发现阶段的**主力**：一条命令覆盖 CVE、暴露面、错误配置、默认口令、未授权访问。
 本机模板库已就位（详见下方路径），**不要上网重新找 POC**。
 
+**默认禁止无筛选全模板扫**：不带 `-t`/`-tags` 就是全库 13,742 个模板对每个 URL 轰一遍——慢、吵、易被 WAF 封。
+只允许"指纹 → 选模板 → 精确打"；全库 severity 扫需要指挥明确下令才准跑（且只许单个小目标）。
+
 ## 本机二进制与模板
 
 | 项 | 值 |
@@ -29,31 +32,27 @@ enabled: true
 ## 基本用法
 
 ```bash
-# 1) 单目标快速体检（先看会命中什么，不实际打）
-nuclei -u https://target.example.com -severity critical,high,medium -rl 30 -c 15
-
-# 2) 批量：从资产库导出的存活 URL 清单
-nuclei -l runs/alive-urls.txt -severity critical,high -rl 50 -c 25 \
-  -jsonl -o runs/nuclei-$(date +%m%d-%H%M).jsonl
-
-# 3) 指定模板（已知组件版本 → 精确打击，命中率高、噪声小）
+# 1) 指定模板（已知组件版本 → 精确打击，命中率高、噪声小）——默认形态
 nuclei -u http://target:8080 -t http/cves/2021/CVE-2021-44228.yaml
 nuclei -u http://target -t http/exposures/ -t http/default-logins/
 
-# 4) 按标签（tags）批量
+# 2) 按指纹选标签批量（先 web-fingerprint 出组件，再按组件名/类别选 tags）
 nuclei -l runs/alive-urls.txt -tags seeyon,weaver,panel,exposure -rl 20
 
-# 5) 只列出会跑的模板（不发包，先评估覆盖面）
+# 3) 只列出会跑的模板（不发包，先评估覆盖面）
 nuclei -l runs/alive-urls.txt -tags cve -tl
+
+# 4) 全库 severity 扫（无 -t/-tags = 全模板，默认禁止；仅在指挥明确下令时对小目标用）
+# nuclei -u https://target.example.com -severity critical,high -rl 15 -c 8
 ```
 
 ## 关键参数（本场景常用）
 
 | 参数 | 作用 | 建议 |
 | --- | --- | --- |
-| `-rl` | 每秒请求上限 | 互联网侧 30–50；被 WAF 盯上后降到 5 |
-| `-c` | 并发模板数 | 15–25，过高会打崩小站 |
-| `-severity` | 只跑指定等级 | 演练只关心 `critical,high`（中低危不得分） |
+| `-rl` | 每秒请求上限 | 互联网侧 15–30；被 WAF 盯上后降到 5 |
+| `-c` | 并发模板数 | 8–15，过高会打崩小站 |
+| `-severity` | 只跑指定等级 | 演练只关心 `critical,high`（中低危不算成果） |
 | `-tags` / `-t` | 模板筛选 | 有指纹线索时优先用，别全量轰 |
 | `-jsonl -o` | 结构化输出 | **必须落 `runs/`**，报告要引用 |
 | `-proxy` | 走代理 | 降噪用 `cn-proxy-pool`；**内网目标走 suo5 隧道加 `-proxy socks5://127.0.0.1:1080`** |
@@ -66,14 +65,16 @@ nuclei -l runs/alive-urls.txt -tags cve -tl
 动手前先 `redteam_poc_search`（按 CVE / 组件 / 版本 / 正文特征）——它一次查两层：**本机 POC 知识库 + 本机 nuclei 模板库**。
 命中就用 `redteam_poc_get` 取全文或直接 `nuclei -t <模板>`；两层都没有才上网找，最后才手搓。
 
-验证有效的新模板/EXP 用 `redteam_poc_add` 回填知识库（带 `category` + `engagement` + `asset_target` + `verified` + `verified_note`，脱敏本次靶标信息）。
+验证有效的新模板/EXP 用 `redteam_poc_add` 回填知识库（带 `category` + `engagement` + `asset_target` + `verified` + `verified_note`，脱敏本次目标信息）。
 
 ## 降噪与自保（重要）
+
+> **范围红线**：只扫授权清单内的目标；清单外的段/域一律不碰，发现新范围先报再说。
 
 1. **默认 ignore 已排除危险标签**：`~/.config/nuclei/.nuclei-ignore` 里默认忽略 `dos`、`local`、`fuzz`、`bruteforce`、`txt-service`——
    **不要为了"打得更全"去掉这些忽略项**，DoS 类模板会打死生产系统，直接毁掉演练。
 2. **先探测后开火**：先用 `-severity critical,high` 跑一轮；命中后再对具体命中项深入，不要一上来全量。
-3. **WAF/封禁处理**：被拦先降 `-rl` 到 5 并加 `--delay 1s`，换 UA（`-H "User-Agent: ..."`），
+3. **WAF/封禁处理**：被拦先降 `-rl` 到 5、`-c` 到 1（nuclei 无逐请求延迟参数，靠降速），换 UA（`-H "User-Agent: ..."`），
    必要时用技能 `cn-proxy-pool` 换出口；**同一目标累计被封 >3 次立刻放弃**（`redteam_asset_test` status=abandoned + blocked=true），转向下一个目标。
 4. **生产系统避开业务高峰**：定时任务、批量任务类模板（如触发同步/重建索引的）先在测试/预发资产上验证。
 
@@ -87,17 +88,17 @@ nuclei -l runs/alive-urls.txt -tags cve -tl
      `gained`（通过它能拿到什么）、`agent=vuln-scan`。
 2. **每条确认漏洞配一条 `redteam_http_evidence_add`**：请求行 + Host + 关键请求头 + 响应摘要（模板的 `curl-command` 字段可直接用）。
 3. 每个关键动作 `redteam_chain_add`：`stage_code=recon` 或 `internet`，
-   `tool` 写**实际命令原文**（例如 `nuclei -l runs/alive-urls.txt -severity critical,high -rl 50 -jsonl -o runs/nuclei-0918.jsonl`），
+   `tool` 写**实际命令原文**（例如 `nuclei -l runs/alive-urls.txt -severity critical,high -rl 15 -jsonl -o runs/nuclei-0918.jsonl`），
    `result` 写回显摘要（例如 `命中 3 条：CVE-2023-xxxx（critical）…`）。
 4. 测完该资产立刻 `redteam_asset_test` 回写：`status`（testing/tested/no_surface/blocked）、`test`（追加式结论）、`surface`（还剩什么可测）。
-5. **只记能得分的面**：与得分无关的信息泄露、版本暴露、CORS/CSRF、SSL 与响应头类问题**最多记一行排除结论**，不深挖、不重复跑。
+5. **只记能形成成果的面**：与成果无关的信息泄露、版本暴露、CORS/CSRF、SSL 与响应头类问题**最多记一行排除结论**，不深挖、不重复跑。
 
 ## 常见坑
 
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
 | 一条不命中 | 目标不是 HTTP，或模板被 ignore | 加 `-tl` 看实际跑了哪些模板；确认协议 `-t http/` vs `network/` |
-| 大量 `could not resolve` | URL 清单里有死链 | 先用 `pd-httpx` 过滤存活：`pd-httpx -l all.txt -o alive-urls.txt -silent` |
+| 大量 `could not resolve` | URL 清单里有死链 | 先用 `pd-httpx` 过滤存活：`pd-httpx -l all.txt -o alive-urls.txt -silent`（没有 pd-httpx 就用 `$DSH_HOME/redteam/toolkit/httpx/httpx`，同一个二进制） |
 | 命中一堆 low/info | severity 没限 | 演练加 `-severity critical,high,medium` |
 | 目标被打挂 | 并发过高 / 跑了 dos 模板 | 降 `-rl`/`-c`；确认 ignore 文件没被动过 |
 | 内网目标打不到 | 没走隧道 | 加 `-proxy socks5://127.0.0.1:<suo5端口>`（技能 `suo5-tunnel`） |

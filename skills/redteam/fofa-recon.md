@@ -1,7 +1,7 @@
 ---
 name: fofa-recon
-description: 用 FOFA API 批量测绘靶标资产（域名/IP/端口/标题/指纹）；内置限速客户端，严格单线程 + 最小间隔 + 退避重试，避免触发 45012
-whenToUse: 信息收集阶段需要快速铺开某单位/域名的互联网资产面时
+description: 用 FOFA API 批量测绘目标资产（域名/IP/端口/标题/指纹）；内置限速客户端，严格单线程 + 最小间隔 + 退避重试，避免触发 45012
+whenToUse: 信息收集阶段拿到单位名/域名/证书等标识、需要铺开互联网资产面、且已配 FOFA key 时（宽泛语句先叠 domain=/cert=/org= 收窄）
 role: recon
 enabled: true
 ---
@@ -9,7 +9,7 @@ enabled: true
 # FOFA 资产测绘（限速安全版）
 
 ## 凭据
-- API Key：从环境变量 `FOFA_KEY` 读取（**任何 key 都不要写进仓库**；本技能所有脚本只读环境变量）
+- API Key：从环境变量 `FOFA_KEY` 读取（**任何 key 都不要写进仓库**；脚本读环境变量，并自动兜底加载 `$DSH_HOME/.env`——宿主子进程会清洗 KEY 类变量，所以 key 落 .env 最稳）
 - 接口：`GET https://fofa.info/api/v1/search/all`
 - 参数：`key`、`qbase64`（查询语句的 base64）、`size`、`page`、`fields`
 
@@ -49,6 +49,22 @@ cat > runs/fofa_client.py <<'PY'
   runs/fofa-<slug>.jsonl   每行一个资产 {host,ip,port,title,domain,server,protocol}
 """
 import argparse, base64, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+
+
+def _load_dsh_env():
+    """$DSH_HOME/.env 兜底加载：宿主子进程会清洗 KEY/TOKEN 类环境变量，测绘 key 只落在这个文件里。"""
+    home = os.environ.get("DSH_HOME") or os.path.join(os.path.expanduser("~"), ".dsh")
+    try:
+        with open(os.path.join(home, ".env"), encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip("\x27").strip("\x22"))
+    except OSError:
+        pass
+_load_dsh_env()
 
 KEY = os.environ["FOFA_KEY"]
 API = "https://fofa.info/api/v1/search/all"
@@ -172,8 +188,13 @@ python3 runs/fofa_client.py 'org="示例科技有限公司"' --pages 2 --interva
 | 证书包含该域名 | `cert="example.com"` |
 | 某 C 段 | `ip="203.0.113.0/24"` |
 | 单位名称 | `org="示例科技有限公司"` |
-| 按标题找后台 | `title="登录" && domain="example.com"` |
+| 按标题找后台 | `title="admin" && domain="example.com"` |
 | 按 body 特征 | `body="/seeyon/"` |
 | 指定端口 | `ip="203.0.113.0/24" && port="3306"` |
+| 按 favicon 哈希扩线 | `icon_hash="<mmh3>"`（哈希用技能 `infra-pivot` 的 `runs/favicon_hash.py` 计算） |
 
 > 宽泛语句（单独用 `body=` / `title=`）结果量大、消耗配额快，务必叠加域名或 IP 限定。
+
+> **检索词用英文技术串**（`host` / `title` / `body` / `cert` / `banner` 落库都是英文形态，中文词检索不到）；只有主体标识（单位全称/简称/品牌词，`org=` / `icp.name=`）才用中文。
+
+> 同源扩线完整流程（指纹提取 → 反查 → CDN 穿透 → 旁站）见技能 `infra-pivot`。

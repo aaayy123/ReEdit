@@ -1,14 +1,19 @@
 ---
 name: cn-proxy-pool
 description: 国内免费 HTTP/SOCKS5 代理池：抓取、验活、按需轮换；只用命令级代理参数，绝不改动本机网络与代理配置
-whenToUse: 目标有 WAF/封 IP 风险，或需要高频请求（接口爆破、目录扫描、口令喷洒）时
-role: vuln-scan
+whenToUse: 目标有 WAF、或已出现 429/403 激增、被封禁时；扫描/爆破/利用需要换出口 IP 时
+role: recon,vuln-scan,exploit
 enabled: true
 ---
 
 # 国内免费 IP 代理池
 
-免费代理不稳定，定位是**降低被封风险**而不是隐藏身份。关键目标优先用自有出口或 suo5 隧道。
+免费代理不稳定，定位是**降低被封风险**而不是隐藏身份。关键目标用自有出口；需要隧道时见技能 `tunnel-selection`。
+
+## 与 Hunter 客户端的关系（别建第二套）
+技能 `hunter-recon` 的内置客户端**已内嵌本技能同款的抓取 + 两段验活**：多源合并抓取 → ①经该代理访问免 key 地理接口要求出口 `countryCode==CN` → ②该代理能拿到 Hunter 边缘响应（零配额探测，走 `https://hunter.qianxin.com/`，**不用 `/openApi/search`**）→ 粘性选一条，缓存 `runs/cn-proxies-live.txt`（TTL 30 分钟）。
+- **源列表以那个客户端为准**（本节下面的 shell 清单与它保持同步）；要加源先改客户端。
+- 用于境内 API（Hunter 这类只允国内 IP 的接口）时，代理**只解决出境地理**，**不移除配额纪律**——换出口 IP 不会多给配额，也不会绕过速率限制。
 
 ## ⛔ 铁规则：不许动本机的网络与代理配置
 
@@ -37,23 +42,45 @@ ffuf -u https://target.example.com/api/FUZZ -w wordlist.txt -x "http://$P" -rate
 # 方式二：只对这条命令内联环境变量（不 export，进程结束即失效）
 http_proxy="http://$P" https_proxy="http://$P" curl -s --max-time 15 "https://target.example.com/"
 
-# 方式三：只支持原始 TCP 的工具 → 用 suo5 SOCKS5 隧道（技能 suo5-tunnel），
+# 方式三：只支持原始 TCP 的工具 → 用 suo5 SOCKS5 隧道（技能 `suo5-tunnel`），
 #        不要为它去改系统代理；proxychains 用临时配置文件：
 proxychains4 -f runs/proxychains.tmp.conf -q nmap -sT -Pn -p 80,443 10.0.0.5
 ```
 
 ## 一、抓取（多源合并）
+源清单与 `hunter-recon` 客户端保持一致（2026-10-10 逐源实测，括号内为实测条数）：
+
 ```bash
 mkdir -p runs && cd runs
+# 89ip：正文直接给 ip:port（8 条）
 curl -s --max-time 20 "https://www.89ip.cn/tqdl.html?api=1&num=50&port=&address=%E4%B8%AD%E5%9B%BD&isp=" \
   | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]{2,5}' >> raw-proxies.txt
+# ip3366：gb2312 页面 + <td> 表格；行间有换行，必须先 tr -d '\n' 拍平（15 条）
 curl -s --max-time 20 "http://www.ip3366.net/free/?stype=1" \
+  | tr -d '\n' \
   | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}</td>[[:space:]]*<td>[0-9]{2,5}' \
   | sed -E 's#</td>[[:space:]]*<td>#:#' >> raw-proxies.txt
+# proxifly（GitHub CN 列表）：只取 http/https 行，socks 行跳过（125 条）
 curl -s --max-time 20 "https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/countries/CN/data.txt" \
+  | grep -oE 'https?://[0-9]{1,3}(\.[0-9]{1,3}){3}:[0-9]{2,5}' \
+  | sed -E 's#^https?://##' >> raw-proxies.txt
+# proxyscrape：一行一个 ip:port（20–24 条）
+curl -s --max-time 20 "https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&country=CN" \
   | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]{2,5}' >> raw-proxies.txt
+# geonode：JSON，取 protocols 含 http/https 的条目（49–51 条）
+curl -s --max-time 20 "https://proxylist.geonode.com/api/proxy-list?limit=100&country=CN" \
+  | python3 -c "import json,sys;[print(x['ip']+':'+x['port']) for x in json.load(sys.stdin)['data'] if any(p in ('http','https') for p in (x.get('protocols') or []))]" >> raw-proxies.txt
+# kuaidaili：表格式页面，行内空白要先拍平（12 条）
+curl -s --max-time 20 -A "Mozilla/5.0" "https://www.kuaidaili.com/free/inha/" \
+  | tr -s '[:space:]' ' ' \
+  | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}</td> <td[^>]*>[0-9]{2,5}' \
+  | sed -E 's#</td> <td[^>]*>#:#' >> raw-proxies.txt
 sort -u raw-proxies.txt -o raw-proxies.txt && wc -l raw-proxies.txt
 ```
+
+> 实测**不可用故不收录**：`free-proxy.cz`（超时无响应）、`zdaye.com/free/`（IP 由 JS 渲染，正文 0 条）、`proxy.scdn.io`（不可达）。
+>
+> 若你要的是**境内出口**（访问只允国内 IP 的接口），抓完还得过一遍地理校验：经该代理取 `http://ip-api.com/json/?fields=countryCode,query`，`countryCode` 必须为 `CN`。
 
 ## 二、验证（并发测活，留下能用的）
 ```bash
@@ -69,7 +96,7 @@ def ok(proxy):
         return None
 with open(sys.argv[1]) as f:
     cands = [l.strip() for l in f if l.strip()]
-with concurrent.futures.ThreadPoolExecutor(max_workers=50) as ex:
+with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
     for res in ex.map(ok, cands):
         if res: print(res, flush=True)
 PY
@@ -79,8 +106,8 @@ wc -l runs/live-proxies.txt
 
 ## 三、轮换与限速
 - 每个请求随机取一个代理；失败自动剔除并换下一个。
-- 目标侧仍要限速（`-rate-limit` / `--delay`），代理只是换出口 IP，不是加速器。
-- 记录每个出口 IP 的成败，同一目标连续 3 次被封就按漏洞检测提示词里的规则**放弃该目标**。
+- 目标侧仍要限速（点名所属工具的真实旗标：`nuclei -rl` / `ffuf -rate` / `sqlmap --delay`），代理只是换出口 IP，不是加速器。
+- 记录每个出口 IP 的成败；同一目标**累计被封 >3 次立刻放弃**（`redteam_asset_test` 标 `abandoned` + `blocked=true`），转下一个目标。
 
 ## 四、注意事项
 - **不要通过免费代理传输凭据、Cookie、上传的 shell**——免费代理可能记录流量。
