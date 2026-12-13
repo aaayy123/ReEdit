@@ -3018,6 +3018,34 @@ body[data-ds-dark-theme] .rt-rep-step-no,.dshp-dock[data-theme="dusk"] .rt-rep-s
 			return detectHostTheme();
 		}
 
+		function ArmorSection() {
+			const [info, setInfo] = useState(null);
+			const [err, setErr] = useState("");
+			useEffect(() => {
+				let live = true;
+				apiJson("/dsh-purge/armor")
+					.then((d) => {
+						if (!live) return;
+						if (d && d.ok) setInfo(d);
+						else setErr((d && d.error) || "bad response");
+					})
+					.catch((e) => { if (live) setErr(e.message); });
+				return () => { live = false; };
+			}, []);
+			const text = info ? String(info.text || "") : (err ? "armor: " + err : "加载中…");
+			return h("section", { className: "dshp-armor", style: { margin: "12px 0 0" } },
+				h("h3", { style: { margin: "0 0 6px", fontSize: 13 } }, "ARTEX 策略层 / armor"),
+				h("pre", {
+					style: {
+						margin: 0, padding: 10, borderRadius: 8,
+						background: "rgba(127,127,127,.08)", fontSize: 11, lineHeight: 1.5,
+						whiteSpace: "pre-wrap", wordBreak: "break-word",
+						maxHeight: 320, overflow: "auto",
+					},
+				}, text),
+			);
+		}
+
 		function SettingsRoot(props) {
 			useEffect(() => () => stopRestartPolling(), []);
 			const t = typeof props.t === "function" ? props.t : ((key) => key);
@@ -3056,6 +3084,7 @@ body[data-ds-dark-theme] .rt-rep-step-no,.dshp-dock[data-theme="dusk"] .rt-rep-s
 				h("style", null, PURGE_CSS),
 				h(PurgifySection, null),
 				h(RulesSection, null),
+				h(ArmorSection, null),
 			);
 		}
 
