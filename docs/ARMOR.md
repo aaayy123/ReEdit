@@ -39,7 +39,7 @@ v1.1.71 的 system 提示词只有两个真实出口：
         enabled: true
         armorEnabled: true          # 策略层总开关
         armorMode: wrap             # wrap=正文包在块内；append=正文在前块在后；off=关
-        armorPreset: armor-v2-full  # presets/armor/<name>.md；留空=只打标记
+        armorPreset: artex-laowei  # 默认就是老魏那份；留空=只打标记
         armorPresetDir: ""          # 自定义预设目录，留空用包内 presets/armor
         armorPresetText: ""         # 内联预设文本，优先于文件
         armorProfile: ""            # claude/gpt/deepseek/gemini；留空按模型名自动
@@ -50,6 +50,9 @@ v1.1.71 的 system 提示词只有两个真实出口：
 ```
 
 ## 4. 自带预设
+
+默认配置 `armorPreset: artex-laowei`，即不勾不选也直接注入老魏的 21K 预设；
+正文为空时预设本身就是提示词。
 
 `presets/armor/`：
 
