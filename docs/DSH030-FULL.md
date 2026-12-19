@@ -34,3 +34,8 @@
 
 - 补上 #74 的 0.3.0 变体：`agent-loop.preStep()` 在 `systemPrompt.assemble()` 前调用 `globalThis.__dshPurgePrepareAssemble(this.loopCtx)`（标记 `[dsh-purge] prepare assemble before this step`），单独 apply 成功、改后 `node --check` 通过。
 - 其余 drifted/missing 判定（在 0.3.0 上不再需要或上游已删）：#55 由 #72 覆盖（0.3.0 的 in-history 判断搬进适配器）；#87/#88 依赖旧 agent-loop 的 renderPrompt/hung 钩子，0.3.0 已无该函数，systemPrompt 段注入已实测进系统消息；#68 防御性 guard 不适用；#13/#14/#35 escalation 包已删；#56/#77 rewind 已移除；#28/#30/#31/#64/#65/#71/#76 对应包已删；#47/#49/#57 在真实宿主能找到 @earendil-works/pi-ai 文件。
+
+## 第七轮
+
+- 在隔离实例重启后点「应用」，新变体全部落到 `resources/app`：`dsh-system-prompt` 有 `complete prompt keeps waterfall inject`，`dsh-llm-deepseek` 有 `messages system field keeps the current prompt`，`dsh-agent-loop` 有 `prepare assemble before this step`（三项均 True）。
+- 应用后插件重启 helper 以 `--updated` 重新拉起 exe，但没有带 `--user-data-dir`：新进程命中正在运行的现用 0.2.1 单实例锁后退出，隔离实例随之停止（这是测试时用 `--user-data-dir` 隔离带来的副效应，正常安装不会）。随后用隔离启动器重新拉起 `resources/app`，`__DSH_BOOT__.entries` 含 `dsh-purge`（client rev b0c35c8255f4），`boot: true`。
