@@ -57,3 +57,10 @@
 - 把 `desktop.js` 的 no-runtime 退出延时 1500ms → 8000ms（给 PowerShell 冷启动留时间），并在 ASAR_SWAP_PS1 开头加 `script start pid=...` 日志。
 - 重新 sealed 状态点「应用 → 现在重启」两次：日志仍只有 `asar swap: no runtime handoff, relying on PowerShell to kill Electron first`，**没有 `script start` 也没有 `[asar-swap]`**，`app.asar` 未移动。说明从宿主子进程 spawn 的 powershell.exe 根本没跑到脚本第一行（手动跑同一个脚本是成功的）。
 - 推测：0.3.0 的宿主子进程在 Electron main 的 Job Object 里，detached 的 powershell 也继承 Job，宿主退出（8s 后）时被一起结束；或者 spawn 被环境拦截。下一步可试：在 no-runtime 分支不主动退出、让脚本先杀 main，或改用能脱离 Job 的创建方式（Node spawn 没有 CREATE_BREAKAWAY_FROM_JOB 选项）。
+
+## 第十一轮：sealed 自动换包打通
+
+- 根因定位（已最小复现，不依赖 Electron）：Node 在 Windows 上 `spawn("powershell.exe", …, { detached: true, stdio: "ignore" })` 时，PowerShell **以退出码 0 直接退出、不执行 -Command/-File**；改成 `detached: false` 能执行，但它是宿主子进程的子进程，脚本杀宿主时会把 PowerShell 一起带走。
+- 修复：`desktop.js` 的 `scheduleAsarSwapRestart` 改为 `spawn("cmd.exe", ["/d","/s","/c","start","","/min","powershell.exe", ...])`，让 PowerShell 拿到自己的控制台，宿主死也活；no-runtime 分支宿主退出延时改 120s（脚本自己先杀 main + host）；stderr 重定向到 `%TEMP%\dsh-purge-asar-swap-<pid>.err.log`，并记录 spawn pid。
+- 验证（重新 sealed）：点「应用 → 现在重启」→ 日志 `[asar-swap] script start pid=22496` → `[asar-swap] moved asar -> bak (verified)`，`resources` 变为 `app` + `app.asar.bak`；重新拉起隔离实例：`__DSH_BOOT__.entries` 含 `dsh-purge`（rev 10f30b221bb9），宿主子进程从 `resources\app\dsh\...` 启动（补丁版）。
+- 注意：脚本最后 `Start-Process $ExePath` 不带原启动参数；测试时我们用 `--user-data-dir` 隔离，所以重启后的实例会回到默认 userData（与现用 0.2.1 单实例锁冲突而退出）。正常安装（默认 userData）不受影响；测试环境需用隔离启动器再拉起。
