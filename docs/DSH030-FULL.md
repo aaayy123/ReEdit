@@ -24,3 +24,8 @@
 - 验证提示词真的进了 0.3.0 的模型系统消息：隔离 verify2 的会话 `session-5f705362-...`（补丁版宿主启动后产生，21:12:49）里，`system` 消息的 `source.sections` 含 `dsh-purge`（order -100000, active, contentIndex 0）、`dshpg-capabilities`（-99999）、`dsh-purge:anchor`（10150）；说明 `systemPrompt.section` 注入链路在 0.3.0 可用，不需要 #40/#87 的旧钩子也能到模型。
 - `hostPromptKeepsInject(0.3.0 的 dsh-system-prompt/lib/index.js)` 返回 true（文件里已无旧身份句/complete 拦截），`unpackedHostIsClean` 通过。
 - 在“已解包、app.asar 已挪走”的状态下再点一次「应用」：进程树刷新（旧 pid 12268 等 → 新增 15704/15644/26420/14952），说明 apply→自动重启（helper kill+relaunch）这条在 0.3.0 可用。首次 sealed asar 的自动换包仍未跑完，需手动把 `resources/app.asar` 改名（或修 desktop 补丁后再验）。
+
+## 第五轮
+
+- 补上提示词链路的 0.3.0 变体：#40 `system-prompt` 在 `completeSection` 覆盖后保留 `dsh-purge*` 段（标记 `[dsh-purge] complete prompt keeps waterfall inject`）；#72 `llm-deepseek` 把后出现的 system 文本始终并入顶层 `historySystem`（标记 `messages system field keeps the current prompt`）。两条单独 apply 均 applied 且改后 `node --check` 通过。
+- 全量 apply 复测（0.3.0 包副本）：见本次输出。
