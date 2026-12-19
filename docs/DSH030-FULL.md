@@ -70,3 +70,9 @@
 - live 补丁版宿主（`resources/app`）逐项标记核对：`dsh-agent-instructions` 强指令、`dsh-system-prompt` complete keep-inject、`dsh-llm-deepseek` historySystem、`dsh-agent-loop` prepare-assemble、`dsh-subagent` scope-lock 中性化、`dsh-repeat-tool-reminder` 禁用、`dsh-deliverable-file-references` 提示移除、`dsh-tool-registry-ptc` 审批教学移除、`dsh-tools/lib/shared-*.js` fail-open、`dsh-user-approval` 自动授信句、`dsh-fs-sandbox` 补丁 = 均确认存在。
 - `@earendil-works/pi-ai` 三个文件（anthropic-messages / openai-completions / openai-responses-shared）在 live 宿主里均有 dsh-purge 标记，47/49/57 实际已应用（之前 applytest 的 missing 只是副本没拷 `@earendil-works`）。
 - 仍未做：红队演练台端到端（需要授权 + 靶场）、自动更新/切换版本流程的完整实测；剩余 drifted/missing 补丁为 0.3.0 已删包或旧架构钩子（escalation、rewind、hooks、liangshen、preset-unrestricted、旧 renderPrompt/hung 钩子、旧 guard）。
+
+## 红队 preset 修复
+
+- 演练台之前 `preset-declare.json` 是 `ok:false, phase:registered-broken, broken:"tool-subagent-list-agents (@deepseek-ai/dsh-tool-subagent-control/list-agents): never started"`：0.3.0 的 `@deepseek-ai/dsh-tool-subagent-control` 不再导出 `./list-agents`，`list_agents` 工具改由该包主入口自己注册。
+- 修复：从 `presets/redteam/agent.cordis.yml` 删掉 `tool-subagent-list-agents` 行；`repairDelegation()` 增加对已安装 preset 的同一行清理（老用户升级后自动修）。重启隔离 verify2 后：`preset-declare.json` 为 `ok:true, phase:"registered", plugins:19, broken:null`，安装的 preset 里 list-agents 计数 0。
+- 演练台界面仍需用户在授权确认窗里本人勾选三项并点「确认授权」（插件自带的安全确认，不是故障）。
