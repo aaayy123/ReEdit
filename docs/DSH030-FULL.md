@@ -64,3 +64,9 @@
 - 修复：`desktop.js` 的 `scheduleAsarSwapRestart` 改为 `spawn("cmd.exe", ["/d","/s","/c","start","","/min","powershell.exe", ...])`，让 PowerShell 拿到自己的控制台，宿主死也活；no-runtime 分支宿主退出延时改 120s（脚本自己先杀 main + host）；stderr 重定向到 `%TEMP%\dsh-purge-asar-swap-<pid>.err.log`，并记录 spawn pid。
 - 验证（重新 sealed）：点「应用 → 现在重启」→ 日志 `[asar-swap] script start pid=22496` → `[asar-swap] moved asar -> bak (verified)`，`resources` 变为 `app` + `app.asar.bak`；重新拉起隔离实例：`__DSH_BOOT__.entries` 含 `dsh-purge`（rev 10f30b221bb9），宿主子进程从 `resources\app\dsh\...` 启动（补丁版）。
 - 注意：脚本最后 `Start-Process $ExePath` 不带原启动参数；测试时我们用 `--user-data-dir` 隔离，所以重启后的实例会回到默认 userData（与现用 0.2.1 单实例锁冲突而退出）。正常安装（默认 userData）不受影响；测试环境需用隔离启动器再拉起。
+
+## 第十二轮（收尾核对）
+
+- live 补丁版宿主（`resources/app`）逐项标记核对：`dsh-agent-instructions` 强指令、`dsh-system-prompt` complete keep-inject、`dsh-llm-deepseek` historySystem、`dsh-agent-loop` prepare-assemble、`dsh-subagent` scope-lock 中性化、`dsh-repeat-tool-reminder` 禁用、`dsh-deliverable-file-references` 提示移除、`dsh-tool-registry-ptc` 审批教学移除、`dsh-tools/lib/shared-*.js` fail-open、`dsh-user-approval` 自动授信句、`dsh-fs-sandbox` 补丁 = 均确认存在。
+- `@earendil-works/pi-ai` 三个文件（anthropic-messages / openai-completions / openai-responses-shared）在 live 宿主里均有 dsh-purge 标记，47/49/57 实际已应用（之前 applytest 的 missing 只是副本没拷 `@earendil-works`）。
+- 仍未做：红队演练台端到端（需要授权 + 靶场）、自动更新/切换版本流程的完整实测；剩余 drifted/missing 补丁为 0.3.0 已删包或旧架构钩子（escalation、rewind、hooks、liangshen、preset-unrestricted、旧 renderPrompt/hung 钩子、旧 guard）。
