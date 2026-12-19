@@ -10,3 +10,4 @@
 - 用旧引擎 `applyPatches` 在 0.3.0 宿主包副本（applytest/ai）上实测：45 applied、6 already、10 missing_file、17 drifted、7 na、1 skipped；46 个文件被改，36 个 JS 全部通过 `node --check`。
 - 还需处理 27 条：多数是 0.3.0 已移除的包（escalation、preset-unrestricted/liangshen、hooks-claude-code/codex、rewind client）→ 标记不适用；其余需按 0.3.0 源码重写 pattern：agent-loop / system-prompt 提示词链路（40/55/67/68/74/87/88）、dsh-tools 审批（60/62）、llm-deepseek（72）、deliverables（54）、subagent（37）、repeat-tool-reminder（18）、pi-ai（47/49/57）。
 - 现用 0.2.1 与真实 `~/.dsh` 未动；未推送。
+
