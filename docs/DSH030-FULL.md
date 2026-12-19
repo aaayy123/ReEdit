@@ -83,3 +83,12 @@
 - `targetFiles` 新增 `sandbox-escalation`（dsh-sandbox/lib/index.js），FILE_OVERRIDE 把 13/14/35 指过去。
 - 对 0.3.0 已没有对应特性/被替代的补丁，在 `patch-variants.js` 里标记为 na（不计入漂移）：55 in-history 已由适配器补丁覆盖、56/77 rewind 已移除、68 旧 session 形状 guard、71 liangshen 包不存在、87/88 旧 renderPrompt 钩子。
 - live 宿主点「应用 → 现在重启」后状态：**applied 62、na 23、skipped 1（#80）、drifted 0、missing 0**。导出补丁清单见 docs。
+
+## 剩余漂移的真实适配（第二轮）
+
+- #55：0.3.0 `agent-loop` 的 `const systemPromptUpdate = preparedCall?.systemPromptUpdate;` → `void 0`（系统提示始终走 system 字段，不再 in-history）。
+- #68：0.3.0 `agent-loop` 的 `if (firstAttempt) for (const message of decision.messages) …` → 先 `Array.isArray(decision.messages) ? decision.messages : []` 再迭代（guard undefined content；`session` 文件的旧变体此前已打过）。
+- #87/#88：把"hung prompt 头尾 needle 检查"迁到 `dsh-system-prompt` 的 assemble：在 `if (runtimeContextSuppressed) {` 前插入，`globalThis.__dshPurgeHungPrompt()` 非空且 sections 文本不同时含 head(48)/tail(48) 时，unshift 一个 `dsh-purge-hung` section（order -100001, interpolate:false）。
+- #88 之前 drifted 是因为 FILE_OVERRIDE 只在 REPLACE 循环里生效，已改为对所有 patch 生效。
+- 保留 n/a：#56/#77（rewind 在 0.3.0 上游已删，会话客户端已压缩且无 rewind 事件/marker/#56 依赖的 `sourceEventSeqs`）、#71（liangshen 包不存在）。
+- live 宿主「应用 → 现在重启」后：**applied 66、na 19、skipped 1（#80）、drifted 0、missing 0**；live 的 system-prompt 有 `[dsh-purge-88]` 和 `dshPurgeHungRaw`，node --check 通过。
