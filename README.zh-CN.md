@@ -2,6 +2,8 @@
   <img src="docs/banner.svg" alt="dsh-purge" width="720">
 </p>
 
+> **0.3.0 兼容分支（`feat/dsh-0.3-compat`）**：只迁移普通功能——面板、状态展示、插件自身设置与正常卸载，目标宿主 **DeepSeek Harness 0.3.0-rc.4 Windows 桌面版**。宿主补丁、红队/自动攻击、rewind 与自动更新已禁用。详见 [docs/DSH030.md](docs/DSH030.md)。插件版本 `2.1.3-dsh030.1`。
+
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（dsh-purge）</h1>
 
 <p align="center"><strong>Version 1.1.81</strong></p>

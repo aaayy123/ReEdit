@@ -1,0 +1,7 @@
+# dsh-purge (ReEdit) — DeepSeek Harness 0.3.0 compatibility bundle patch.
+#
+# 只插入一行普通插件；不关闭/覆盖任何宿主行，不 patch 宿主文件。
+# 宿主版本门禁由 package.json 的 engines.dsh（仅 0.3.0-rc.4）与 lib/dsh030/index.js 的运行时检查共同完成。
+- insert:
+    - id: dsh-purge
+      name: dsh-purge

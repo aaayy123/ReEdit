@@ -2,6 +2,8 @@
   <img src="docs/banner.svg" alt="dsh-purge" width="720">
 </p>
 
+> **0.3.0 compatibility branch (`feat/dsh-0.3-compat`)**: ordinary features only — panel, status, plugin settings and normal uninstall for **DeepSeek Harness 0.3.0-rc.4 Windows desktop**. Host patches, red-team/auto-attack, rewind and auto-update are disabled. See [docs/DSH030.md](docs/DSH030.md). Plugin version `2.1.3-dsh030.1`.
+
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (dsh-purge)</h1>
 
 <p align="center"><strong>Version 1.1.81</strong></p>
