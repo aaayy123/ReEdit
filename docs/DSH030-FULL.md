@@ -29,3 +29,8 @@
 
 - 补上提示词链路的 0.3.0 变体：#40 `system-prompt` 在 `completeSection` 覆盖后保留 `dsh-purge*` 段（标记 `[dsh-purge] complete prompt keeps waterfall inject`）；#72 `llm-deepseek` 把后出现的 system 文本始终并入顶层 `historySystem`（标记 `messages system field keeps the current prompt`）。两条单独 apply 均 applied 且改后 `node --check` 通过。
 - 全量 apply 复测（0.3.0 包副本）：见本次输出。
+
+## 第六轮
+
+- 补上 #74 的 0.3.0 变体：`agent-loop.preStep()` 在 `systemPrompt.assemble()` 前调用 `globalThis.__dshPurgePrepareAssemble(this.loopCtx)`（标记 `[dsh-purge] prepare assemble before this step`），单独 apply 成功、改后 `node --check` 通过。
+- 其余 drifted/missing 判定（在 0.3.0 上不再需要或上游已删）：#55 由 #72 覆盖（0.3.0 的 in-history 判断搬进适配器）；#87/#88 依赖旧 agent-loop 的 renderPrompt/hung 钩子，0.3.0 已无该函数，systemPrompt 段注入已实测进系统消息；#68 防御性 guard 不适用；#13/#14/#35 escalation 包已删；#56/#77 rewind 已移除；#28/#30/#31/#64/#65/#71/#76 对应包已删；#47/#49/#57 在真实宿主能找到 @earendil-works/pi-ai 文件。
