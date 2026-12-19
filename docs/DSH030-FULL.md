@@ -51,3 +51,9 @@
 - 手动执行插件生成的 `%TEMP%\dsh-purge-asar-swap-7660.ps1`：exit 0，日志 `[asar-swap] moved asar -> bak (verified)`；`resources` 变为 `app` + `app.asar.bak`（`app.asar` 已不在）。
 - 用 verify2 环境重启：`__DSH_BOOT__.entries` 含 `dsh-purge`（rev 10f30b221bb9），宿主子进程改为从 `resources\app\dsh\...\dsh-desktop-host\lib\index.js` 启动（补丁版）。
 - 仍待解决：从宿主子进程（Node，ELECTRON_RUN_AS_NODE）自动 `spawn("powershell.exe", ...)` 的那次没有生效（无 `[asar-swap]` 日志、`app.asar` 未移动、也无 `spawn failed` 日志），脚本本身可用，问题在自动拉起这一步。
+
+## 第十轮（自动换包的 PowerShell 排查）
+
+- 把 `desktop.js` 的 no-runtime 退出延时 1500ms → 8000ms（给 PowerShell 冷启动留时间），并在 ASAR_SWAP_PS1 开头加 `script start pid=...` 日志。
+- 重新 sealed 状态点「应用 → 现在重启」两次：日志仍只有 `asar swap: no runtime handoff, relying on PowerShell to kill Electron first`，**没有 `script start` 也没有 `[asar-swap]`**，`app.asar` 未移动。说明从宿主子进程 spawn 的 powershell.exe 根本没跑到脚本第一行（手动跑同一个脚本是成功的）。
+- 推测：0.3.0 的宿主子进程在 Electron main 的 Job Object 里，detached 的 powershell 也继承 Job，宿主退出（8s 后）时被一起结束；或者 spawn 被环境拦截。下一步可试：在 no-runtime 分支不主动退出、让脚本先杀 main，或改用能脱离 Job 的创建方式（Node spawn 没有 CREATE_BREAKAWAY_FROM_JOB 选项）。
