@@ -39,3 +39,9 @@
 
 - 在隔离实例重启后点「应用」，新变体全部落到 `resources/app`：`dsh-system-prompt` 有 `complete prompt keeps waterfall inject`，`dsh-llm-deepseek` 有 `messages system field keeps the current prompt`，`dsh-agent-loop` 有 `prepare assemble before this step`（三项均 True）。
 - 应用后插件重启 helper 以 `--updated` 重新拉起 exe，但没有带 `--user-data-dir`：新进程命中正在运行的现用 0.2.1 单实例锁后退出，隔离实例随之停止（这是测试时用 `--user-data-dir` 隔离带来的副效应，正常安装不会）。随后用隔离启动器重新拉起 `resources/app`，`__DSH_BOOT__.entries` 含 `dsh-purge`（client rev b0c35c8255f4），`boot: true`。
+
+## 第八轮（sealed 首次换包排查）
+
+- 找到之前“应用后没换包”的直接原因：旧客户端应用完成后只弹确认框「要现在重启吗 / 稍后 / 现在重启」，不点「现在重启」就不会走换包。之前测试只点了「应用」，没点这个确认。
+- 复现：把 `resources/app.asar` 还原（原 `app.asar.orig` 改回），旧的 patched 解包目录改名 `app.patched-old`，从 sealed 状态点「应用」→ 弹确认框 → 点「现在重启」。插件在 `%TEMP%` 生成 `dsh-purge-asar-swap-7660.ps1`，`dsh-purge-desktop.log` 记到 `[dsh-purge] asar swap: no runtime handoff, relying on PowerShell to kill Electron first`；实例被杀并重新拉起，但 `resources/app.asar` 仍在、没有 `app.asar.bak`，PS 脚本的 `[asar-swap]` 日志没出现，宿主子进程仍从 `app.asar` 启动（未打补丁版本）。
+- 结论：确认框这一步通了，PowerShell asar-swap 脚本没实际完成移动（需继续查脚本执行/移动失败分支）；`resources/app` 里已有打好补丁的解包副本（21:20 应用产物），手动把 asar 挪走后重启即可用补丁版。
