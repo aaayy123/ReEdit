@@ -76,3 +76,10 @@
 - 演练台之前 `preset-declare.json` 是 `ok:false, phase:registered-broken, broken:"tool-subagent-list-agents (@deepseek-ai/dsh-tool-subagent-control/list-agents): never started"`：0.3.0 的 `@deepseek-ai/dsh-tool-subagent-control` 不再导出 `./list-agents`，`list_agents` 工具改由该包主入口自己注册。
 - 修复：从 `presets/redteam/agent.cordis.yml` 删掉 `tool-subagent-list-agents` 行；`repairDelegation()` 增加对已安装 preset 的同一行清理（老用户升级后自动修）。重启隔离 verify2 后：`preset-declare.json` 为 `ok:true, phase:"registered", plugins:19, broken:null`，安装的 preset 里 list-agents 计数 0。
 - 演练台界面仍需用户在授权确认窗里本人勾选三项并点「确认授权」（插件自带的安全确认，不是故障）。
+
+## 剩余漂移补丁清零（0.3.0-rc.4 桌面）
+
+- 新增 0.3.0 变体：#13/#14/#35 escalation 合并进 `dsh-sandbox` 的 `approveEscalation()` → 一次性替换为直接返回 mode（注释带三个旧 marker）；#17 `dsh-fs-observation-policy` 的 `editIntent` 改为无条件返回 undefined。
+- `targetFiles` 新增 `sandbox-escalation`（dsh-sandbox/lib/index.js），FILE_OVERRIDE 把 13/14/35 指过去。
+- 对 0.3.0 已没有对应特性/被替代的补丁，在 `patch-variants.js` 里标记为 na（不计入漂移）：55 in-history 已由适配器补丁覆盖、56/77 rewind 已移除、68 旧 session 形状 guard、71 liangshen 包不存在、87/88 旧 renderPrompt 钩子。
+- live 宿主点「应用 → 现在重启」后状态：**applied 62、na 23、skipped 1（#80）、drifted 0、missing 0**。导出补丁清单见 docs。
