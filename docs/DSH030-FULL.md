@@ -11,3 +11,10 @@
 - 还需处理 27 条：多数是 0.3.0 已移除的包（escalation、preset-unrestricted/liangshen、hooks-claude-code/codex、rewind client）→ 标记不适用；其余需按 0.3.0 源码重写 pattern：agent-loop / system-prompt 提示词链路（40/55/67/68/74/87/88）、dsh-tools 审批（60/62）、llm-deepseek（72）、deliverables（54）、subagent（37）、repeat-tool-reminder（18）、pi-ai（47/49/57）。
 - 现用 0.2.1 与真实 `~/.dsh` 未动；未推送。
 
+
+## 第三轮（21:10–21:12）
+
+- package.json 补 `dshTarget` / `dshTargets: ["0.3.0-rc.4"]`，旧引擎 `hostCompat()` 才能识别 0.3.0 宿主。
+- 在 verify2 隔离实例（0.3.0-rc.4 解包 app）点旧面板「应用」：插件把 `resources/app.asar` 解到 `resources/app`，写了 56 个 `*.dshpurge.bak`，并打了补丁（agent-instructions 已变成强指令版本）。面板显示分组 “18/21 · 漂移 2 · 跳过 1” 一类状态。
+- 但 sealed asar 的自动换包没有完成：`app.asar` 仍在、`resources/app` 已解出，`apply` 后宿主子进程仍从 `app.asar` 启动。手动把 `app.asar` 改名为 `app.asar.orig` 后重启，Electron 从 `resources/app`（已打补丁）启动成功，`__DSH_BOOT__.entries` 含 `dsh-purge`（client rev 10f30b22），dock 正常。
+- 结论：补丁能让 patched host 启动；还差把 sealed 换包/重启自动化（desktop-shell 补丁 #45/#46/#82–#84/#92/#93 在 0.3.0 的 main.js 上漂移/缺失，handoff 没跑完）。
