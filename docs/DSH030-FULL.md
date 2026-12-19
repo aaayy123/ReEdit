@@ -18,3 +18,9 @@
 - 在 verify2 隔离实例（0.3.0-rc.4 解包 app）点旧面板「应用」：插件把 `resources/app.asar` 解到 `resources/app`，写了 56 个 `*.dshpurge.bak`，并打了补丁（agent-instructions 已变成强指令版本）。面板显示分组 “18/21 · 漂移 2 · 跳过 1” 一类状态。
 - 但 sealed asar 的自动换包没有完成：`app.asar` 仍在、`resources/app` 已解出，`apply` 后宿主子进程仍从 `app.asar` 启动。手动把 `app.asar` 改名为 `app.asar.orig` 后重启，Electron 从 `resources/app`（已打补丁）启动成功，`__DSH_BOOT__.entries` 含 `dsh-purge`（client rev 10f30b22），dock 正常。
 - 结论：补丁能让 patched host 启动；还差把 sealed 换包/重启自动化（desktop-shell 补丁 #45/#46/#82–#84/#92/#93 在 0.3.0 的 main.js 上漂移/缺失，handoff 没跑完）。
+
+## 第四轮（21:12–21:2x）
+
+- 验证提示词真的进了 0.3.0 的模型系统消息：隔离 verify2 的会话 `session-5f705362-...`（补丁版宿主启动后产生，21:12:49）里，`system` 消息的 `source.sections` 含 `dsh-purge`（order -100000, active, contentIndex 0）、`dshpg-capabilities`（-99999）、`dsh-purge:anchor`（10150）；说明 `systemPrompt.section` 注入链路在 0.3.0 可用，不需要 #40/#87 的旧钩子也能到模型。
+- `hostPromptKeepsInject(0.3.0 的 dsh-system-prompt/lib/index.js)` 返回 true（文件里已无旧身份句/complete 拦截），`unpackedHostIsClean` 通过。
+- 在“已解包、app.asar 已挪走”的状态下再点一次「应用」：进程树刷新（旧 pid 12268 等 → 新增 15704/15644/26420/14952），说明 apply→自动重启（helper kill+relaunch）这条在 0.3.0 可用。首次 sealed asar 的自动换包仍未跑完，需手动把 `resources/app.asar` 改名（或修 desktop 补丁后再验）。
