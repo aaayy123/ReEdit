@@ -2,7 +2,7 @@
   <img src="docs/banner.svg" alt="dsh-purge" width="720">
 </p>
 
-> **0.3.0 compatibility branch (`feat/dsh-0.3-compat`)**: ordinary features only — panel, status, plugin settings and normal uninstall for **DeepSeek Harness 0.3.0-rc.4 Windows desktop**. Host patches, red-team/auto-attack, rewind and auto-update are disabled. See [docs/DSH030.md](docs/DSH030.md). Plugin version `2.1.3-dsh030.1`.
+> **DeepSeek Harness 0.3.0 branch (`feat/dsh-0.3-full`)**: full migration for **DeepSeek Harness 0.3.0-rc.4 Windows desktop** — old dock (清洗 / 演练台 / 补丁), prompt injection, the 0.3.0 host patch engine (66 applied / 0 drifted), red-team preset, auto-update with host-compat guard. Install on 0.3.0-rc.4: launch the desktop once to create its profile, quit it, then `dsh plugin --profile desktop add https://github.com/aaayy123/ReEdit.git#feat/dsh-0.3-full`, open the dock, click 应用 → 现在重启. Requires `engines.dsh >=0.3.0-rc.4 <0.4.0`. Plugin version `2.1.3-dsh030.3`. The ordinary-features-only 0.3.0 variant stays on `feat/dsh-0.3-compat` ([docs/DSH030.md](docs/DSH030.md)); full notes: [docs/DSH030-FULL.md](docs/DSH030-FULL.md).
 
 <h1 align="center">⚔️ DeepSeek Harness cybersecurity red-team tool (dsh-purge)</h1>
 

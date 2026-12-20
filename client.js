@@ -272,6 +272,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"update.pick": "选择版本",
 			"update.tip": "最新",
 			"update.current": "当前",
+			"update.incompatibleHost": "不适配当前宿主",
 			"update.confirmSwitch": "切换到 {version}？之后可再切回另一通道或其它版本。本地未提交的插件改动不会保留。",
 			"update.confirmChannel": "切换到{version}？会按该通道重新安装插件，本地未提交的插件改动不会保留。",
 			"metric.version": "版本",
@@ -633,6 +634,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"update.pick": "Select version",
 			"update.tip": "latest",
 			"update.current": "current",
+			"update.incompatibleHost": "not for this host",
 			"update.confirmSwitch": "Switch to {version}? You can switch back later. Uncommitted plugin edits will not be kept.",
 			"update.confirmChannel": "Switch to {version}? The plugin will be reinstalled from that channel. Uncommitted plugin edits will not be kept.",
 			"metric.version": "Version",
@@ -2106,9 +2108,14 @@ body[data-ds-dark-theme] .rt-rep-step-no,.dshp-dock[data-theme="dusk"] .rt-rep-s
 					actionLabel = t("update.noBeta");
 					actionClick = () => {};
 				} else if (pickedOther) {
-					actionLabel = t("update.switch");
-					actionKind = "primary";
-					actionClick = () => switchSelected(id);
+					if (hit && hit.hostCompatible === false) {
+						actionLabel = t("update.incompatibleHost");
+						actionDisabled = true;
+					} else {
+						actionLabel = t("update.switch");
+						actionKind = "primary";
+						actionClick = () => switchSelected(id);
+					}
 				} else if (!onLane) {
 					actionLabel = id === "beta" ? t("channel.useBeta") : t("channel.useStable");
 					actionKind = "primary";
@@ -2607,9 +2614,10 @@ body[data-ds-dark-theme] .rt-rep-step-no,.dshp-dock[data-theme="dusk"] .rt-rep-s
 		function versionChoiceLabel(item, tr) {
 			const ver = String((item && item.version) || "").replace(/^v/i, "");
 			const base = ver ? ("v" + ver) : ((item && (item.label || item.ref)) || "—");
-			if (item && item.current) return base + " · " + tr("update.current");
-			if (item && item.latest) return base + " · " + tr("update.tip");
-			return base;
+			const hostTag = item && item.hostCompatible === false ? " · " + tr("update.incompatibleHost") : "";
+			if (item && item.current) return base + " · " + tr("update.current") + hostTag;
+			if (item && item.latest) return base + " · " + tr("update.tip") + hostTag;
+			return base + hostTag;
 		}
 
 		function SkillsSection() {

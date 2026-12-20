@@ -92,3 +92,12 @@
 - #88 之前 drifted 是因为 FILE_OVERRIDE 只在 REPLACE 循环里生效，已改为对所有 patch 生效。
 - 保留 n/a：#56/#77（rewind 在 0.3.0 上游已删，会话客户端已压缩且无 rewind 事件/marker/#56 依赖的 `sourceEventSeqs`）、#71（liangshen 包不存在）。
 - live 宿主「应用 → 现在重启」后：**applied 66、na 19、skipped 1（#80）、drifted 0、missing 0**；live 的 system-prompt 有 `[dsh-purge-88]` 和 `dshPurgeHungRaw`，node --check 通过。
+
+## 安装即用与版本检测（0.3.0-rc.4）
+
+- `package.json`：`engines.dsh` 改为 `>=0.3.0-rc.4 <0.4.0`（覆盖 0.3.0 系列预发布/正式版），`dshTargets` 增加 `0.3.0`，版本 `2.1.3-dsh030.3`。
+- `core.js`：`hostCompat` 支持 x.y.z（无 prerelease）target 匹配同核心的预发布/正式版；新增 `currentHostVersion()`（优先 `DSH_CLIENT_VERSION`，否则读宿主 package.json）。
+- `update.js`：检测更新会给每个远端版本标注 `hostCompatible`（读取其 package.json 的 dshTargets/dshTarget/engines.dsh）；不兼容的版本不再触发 hasUpdate；`applyUpdate/switchVersion` 在切换前校验目标版本宿主声明，不兼容直接取消；`checkUpdate` 返回 `hostVersion`、每个 lane 带 `hostCompatible`。
+- `client.js`：版本下拉里不兼容版本追加「不适配当前宿主」标签并禁用「切换到此版本」。
+- 实测（`DSH_CLIENT_VERSION=0.3.0-rc.4`）：远端 stable/master 2.1.2 与全部旧 tag 标为 `hostCompatible=false`（targets 0.2.1-rc.2/rc.5 等），本地 `2.1.3-dsh030.3` 为 current；`applyUpdate([], {ref:"v2.1.2"})` 抛出“目标版本 v2.1.2 适配的宿主是 0.2.1-rc.2 / 0.2.1-rc.5，当前宿主是 0.3.0-rc.4；切换已取消”。
+- 全新安装实测：新建 `installtest\home` → 首次启动桌面建 profile → CLI `plugin --profile desktop add reedit-full` 成功（2.1.3-dsh030.3）→ 启动：dock 正常、红队 preset `ok:true, plugins:19, broken:null` → 点「应用 → 现在重启」→ `applied 66 / drifted 0 / skipped 1（#80）/ na 19`。
