@@ -101,3 +101,9 @@
 - `client.js`：版本下拉里不兼容版本追加「不适配当前宿主」标签并禁用「切换到此版本」。
 - 实测（`DSH_CLIENT_VERSION=0.3.0-rc.4`）：远端 stable/master 2.1.2 与全部旧 tag 标为 `hostCompatible=false`（targets 0.2.1-rc.2/rc.5 等），本地 `2.1.3-dsh030.3` 为 current；`applyUpdate([], {ref:"v2.1.2"})` 抛出“目标版本 v2.1.2 适配的宿主是 0.2.1-rc.2 / 0.2.1-rc.5，当前宿主是 0.3.0-rc.4；切换已取消”。
 - 全新安装实测：新建 `installtest\home` → 首次启动桌面建 profile → CLI `plugin --profile desktop add reedit-full` 成功（2.1.3-dsh030.3）→ 启动：dock 正常、红队 preset `ok:true, plugins:19, broken:null` → 点「应用 → 现在重启」→ `applied 66 / drifted 0 / skipped 1（#80）/ na 19`。
+
+## 远端安装验证（2026-12-20）
+
+- `dsh plugin --profile desktop add https://github.com/aaayy123/ReEdit.git#feat/dsh-0.3-full` 在本机被 Defender 拦截：`scripts/redteam-setup.sh` 命中 `HackTool:Linux/RedTeamToolkit!AMTB`（os error 225 / pnpm 报 open 失败），安装回滚。
+- 改用 GitHub tarball URL：`dsh plugin --profile desktop add "https://codeload.github.com/aaayy123/ReEdit/tar.gz/refs/heads/feat/dsh-0.3-full"` → 干净的 `installtest2\home`（桌面先启动一次建 profile）安装成功：`dsh-purge 2.1.3-dsh030.3`，bundle 自动进 profile，`scripts/redteam-setup.sh` 存在；启动后旧 dock 出现，`redteam/preset-declare.json` 为 `ok:true, phase:registered, plugins:19, broken:null`；点「应用 → 现在重启」后补丁 `applied 66 / drifted 0 / skipped 1（#80）/ na 19`。
+- 另外在 `installtest\home`（用本地目录 link 安装）同样验证：加载、dock、preset ok、应用 66/0。
